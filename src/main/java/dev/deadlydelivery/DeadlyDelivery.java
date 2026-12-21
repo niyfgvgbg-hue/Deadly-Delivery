@@ -13,10 +13,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.util.ActionResult;
+import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
 
 import java.util.Map;
@@ -95,9 +93,9 @@ public final class DeadlyDelivery implements ModInitializer {
         );
     }
 
-    private ActionResult onUseBlock(net.minecraft.world.entity.player.Player player, Level world,
+    private InteractionResult onUseBlock(net.minecraft.world.entity.player.Player player, Level world,
                                     InteractionHand hand, BlockHitResult hit) {
-        if (world.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) return ActionResult.PASS;
+        if (world.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
         Integer floor = PANELS.get(hit.getBlockPos());
         if (floor == null || !(world instanceof ServerLevel level)) return ActionResult.PASS;
 
@@ -126,7 +124,7 @@ public final class DeadlyDelivery implements ModInitializer {
                 serverPlayer.sendSystemMessage(Component.literal("Deadly Delivery — Floor " + next + " / 51"));
             }
         }
-        return ActionResult.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
     private static boolean isRarity(String value) {
