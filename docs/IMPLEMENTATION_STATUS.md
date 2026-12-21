@@ -21,3 +21,15 @@
 - Floor layout variation is procedural but currently based on a limited set of wall segments; it is not yet a full handcrafted room library.
 - The 12 food items and their resource models still require in-game visual verification.
 - CI compilation/resource packaging does not prove in-game behavior. Test in Minecraft 1.21.11 with Fabric before treating this as a playable release.
+
+## Courier terminal — first implementation
+
+- A unique Courier Terminal item is registered and automatically placed in a player's inventory when they join; it is restored after respawn if it was lost on death.
+- Using the item displays a terminal report in chat: personal maximum floor, personal money balance, and the food discovery index.
+- Personal statistics are persisted in overworld SavedData and keyed by player UUID. They are not shared between players.
+- Food discoveries are recorded when a registered food item enters a player's main inventory or offhand. Discovery persists after the item is consumed, dropped, or lost.
+- The current food index is generated from the existing food catalogue, so adding catalogue entries expands it automatically.
+- Money currently initializes at zero. No earning, spending, or quota economy is implemented yet.
+- Best-find scoring is deliberately not calculated yet. The future evaluation must account for both value and weight; current food definitions do not contain a numeric weight.
+- The monster index is only a future-facing notice; no monster entries are fabricated.
+- This first terminal version is a chat-based report, not yet a graphical tablet interface with item images. A dedicated client screen and synchronized team expedition state remain future work.
