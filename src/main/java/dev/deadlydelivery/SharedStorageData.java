@@ -1,57 +1,41 @@
 package dev.deadlydelivery;
 
-import net.minecraft.core.HolderLookup;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.util.datafix.DataFixTypes;
+import net.minecraft.world.level.saveddata.SavedDataType;
+
+import java.util.List;
 
 public final class SharedStorageData extends SavedData {
     public static final int PAGE_SIZE = 54;
     private static final String DATA_NAME = "deadlydelivery_shared_storage";
-    private static final Factory<SharedStorageData> FACTORY =
-        new Factory<>(SharedStorageData::new, SharedStorageData::load, DataFixTypes.LEVEL);
+    private static final Codec<SharedStorageData> CODEC = ItemStack.CODEC.listOf().xmap(
+        SharedStorageData::new,
+        data -> List.copyOf(data.items)
+    );
+    private static final SavedDataType<SharedStorageData> TYPE =
+        new SavedDataType<>(DATA_NAME, SharedStorageData::new, CODEC, null);
 
-    private final NonNullList<ItemStack> items = NonNullList.withSize(PAGE_SIZE, ItemStack.EMPTY);
+    private final NonNullList<ItemStack> items;
 
-    private SharedStorageData() {}
+    private SharedStorageData() {
+        this(List.of());
+    }
+
+    private SharedStorageData(List<ItemStack> savedItems) {
+        this.items = NonNullList.withSize(Math.max(PAGE_SIZE, savedItems.size()), ItemStack.EMPTY);
+        for (int slot = 0; slot < savedItems.size(); slot++) {
+            this.items.set(slot, savedItems.get(slot));
+        }
+    }
 
     public static SharedStorageData get(ServerLevel level) {
-        return level.getServer().overworld().getDataStorage().computeIfAbsent(FACTORY, DATA_NAME);
-    }
-
-    private static SharedStorageData load(CompoundTag tag, HolderLookup.Provider registries) {
-        SharedStorageData data = new SharedStorageData();
-        ListTag savedItems = tag.getList("Items", Tag.TAG_COMPOUND);
-        for (int i = 0; i < savedItems.size(); i++) {
-            CompoundTag stackTag = savedItems.getCompound(i);
-            int slot = stackTag.getInt("Slot");
-            if (slot >= 0) {
-                while (data.items.size() <= slot) data.items.add(ItemStack.EMPTY);
-                ItemStack.parse(registries, stackTag).ifPresent(stack -> data.items.set(slot, stack));
-            }
-        }
-        return data;
-    }
-
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag savedItems = new ListTag();
-        for (int slot = 0; slot < items.size(); slot++) {
-            ItemStack stack = items.get(slot);
-            if (stack.isEmpty()) continue;
-            CompoundTag stackTag = stack.save(registries);
-            stackTag.putInt("Slot", slot);
-            savedItems.add(stackTag);
-        }
-        tag.put("Items", savedItems);
-        return tag;
+        return level.getServer().overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
     public int getStoredSlotCount() {
