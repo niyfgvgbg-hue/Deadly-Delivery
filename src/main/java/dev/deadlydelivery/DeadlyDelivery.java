@@ -53,7 +53,7 @@ public final class DeadlyDelivery implements ModInitializer {
 
     private void registerCommands() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-            dispatcher.register(Commands.literal("dd").requires(source -> source.hasPermission(2))
+            dispatcher.register(Commands.literal("dd").requires(source -> source.getEntity() instanceof ServerPlayer player && player.hasPermissions(2))
                 .then(Commands.literal("spawn_elevator")
                     .then(Commands.argument("rarity", StringArgumentType.word())
                         .suggests((context, builder) -> {
@@ -76,7 +76,7 @@ public final class DeadlyDelivery implements ModInitializer {
                     ServerLevel level = context.getSource().getLevel();
                     int removed = 0;
                     for (BlockPos pos : Set.copyOf(ELEVATORS)) {
-                        if (level.dimension().location().toString().equals(elevatorDimension)) {
+                        if (level.dimension().identifier().toString().equals(elevatorDimension)) {
                             clearElevator(level, pos);
                             removed++;
                         }
@@ -118,7 +118,7 @@ public final class DeadlyDelivery implements ModInitializer {
         } else if (floor == -1) {
             BlockPos origin = PLAYER_ELEVATORS.get(serverPlayer.getUUID());
             String dimension = PLAYER_DIMENSIONS.get(serverPlayer.getUUID());
-            if (origin != null && level.dimension().location().toString().equals(dimension)) {
+            if (origin != null && level.dimension().identifier().toString().equals(dimension)) {
                 PLAYER_FLOORS.remove(serverPlayer.getUUID());
                 teleport(serverPlayer, level, origin.getX() + 0.5, origin.getY() + 1, origin.getZ() + 0.5);
                 serverPlayer.sendSystemMessage(Component.literal("Returned to the surface."));
@@ -126,7 +126,7 @@ public final class DeadlyDelivery implements ModInitializer {
         } else {
             BlockPos origin = PLAYER_ELEVATORS.get(serverPlayer.getUUID());
             String dimension = PLAYER_DIMENSIONS.get(serverPlayer.getUUID());
-            if (origin != null && level.dimension().location().toString().equals(dimension)) {
+            if (origin != null && level.dimension().identifier().toString().equals(dimension)) {
                 int next = Math.max(1, Math.min(51, floor));
                 PLAYER_FLOORS.put(serverPlayer.getUUID(), next);
                 teleportToFloor(serverPlayer, level, origin, next);
@@ -143,7 +143,7 @@ public final class DeadlyDelivery implements ModInitializer {
 
     private static void buildElevator(ServerLevel level, BlockPos origin, String rarity) {
         mainElevator = origin.immutable();
-        elevatorDimension = level.dimension().location().toString();
+        elevatorDimension = level.dimension().identifier().toString();
         elevatorRarity = rarity;
         ELEVATORS.add(origin.immutable());
 
@@ -160,7 +160,7 @@ public final class DeadlyDelivery implements ModInitializer {
         level.setBlock(origin.offset(0, 1, -2), Blocks.IRON_DOOR.defaultBlockState(), 3);
         level.setBlock(origin.offset(0, 2, -2), Blocks.IRON_DOOR.defaultBlockState(), 3);
         level.setBlock(origin.offset(0, 1, 0), Blocks.IRON_BLOCK.defaultBlockState(), 3);
-        level.setBlock(origin.offset(0, 2, 0), Blocks.CHAIN.defaultBlockState(), 3);
+        level.setBlock(origin.offset(0, 2, 0), Blocks.IRON_BARS.defaultBlockState(), 3);
         level.setBlock(origin.offset(0, 3, 0), Blocks.SEA_LANTERN.defaultBlockState(), 3);
         level.setBlock(origin.offset(1, 1, 1), Blocks.BARREL.defaultBlockState(), 3);
         level.setBlock(origin.offset(-1, 1, 1), Blocks.CHEST.defaultBlockState(), 3);
@@ -294,6 +294,6 @@ public final class DeadlyDelivery implements ModInitializer {
     }
 
     private static void teleport(ServerPlayer player, ServerLevel level, double x, double y, double z) {
-        player.teleportTo(level, x, y, z, player.getYRot(), player.getXRot());
+        player.teleportTo(x, y, z);
     }
 }
