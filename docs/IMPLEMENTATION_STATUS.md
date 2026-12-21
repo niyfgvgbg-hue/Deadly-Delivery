@@ -10,7 +10,8 @@
 
 ## Not yet complete
 This is not a finished playable release. The following systems still require implementation and testing:
-- Actual food item registry, unique models/textures, catalogue values and rarity-based loot tables.
+- Unique food item registrations for all 12 confirmed Common items, base prices and HEAVY metadata; item model JSON and English display names are present. Dedicated PNG textures and final 3D geometry are still missing.
+- Rarity-based loot tables and actual chest population.
 - Working barrel-drop trap and chest loot population.
 - Persistent multiplayer expedition state, shared lift storage, economy/shop, death/ghost/revival, and synchronized evacuation UI.
 - Custom elevator visuals, proper door/panel GUI, sound and animations.
