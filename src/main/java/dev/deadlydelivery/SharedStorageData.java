@@ -3,14 +3,14 @@ package dev.deadlydelivery;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.util.datafix.DataFixTypes;
-import net.minecraft.world.ContainerHelper;
 
 public final class SharedStorageData extends SavedData {
     public static final int PAGE_SIZE = 54;
@@ -18,7 +18,7 @@ public final class SharedStorageData extends SavedData {
     private static final Factory<SharedStorageData> FACTORY =
         new Factory<>(SharedStorageData::new, SharedStorageData::load, DataFixTypes.LEVEL);
 
-    private final NonNullList<ItemStack> items = NonNullList.create();
+    private final NonNullList<ItemStack> items = NonNullList.withSize(PAGE_SIZE, ItemStack.EMPTY);
 
     private SharedStorageData() {}
 
@@ -28,13 +28,30 @@ public final class SharedStorageData extends SavedData {
 
     private static SharedStorageData load(CompoundTag tag, HolderLookup.Provider registries) {
         SharedStorageData data = new SharedStorageData();
-        ContainerHelper.loadAllItems(tag, data.items, registries);
+        ListTag savedItems = tag.getList("Items", Tag.TAG_COMPOUND);
+        for (int i = 0; i < savedItems.size(); i++) {
+            CompoundTag stackTag = savedItems.getCompound(i);
+            int slot = stackTag.getInt("Slot");
+            if (slot >= 0) {
+                while (data.items.size() <= slot) data.items.add(ItemStack.EMPTY);
+                ItemStack.parse(registries, stackTag).ifPresent(stack -> data.items.set(slot, stack));
+            }
+        }
         return data;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        return ContainerHelper.saveAllItems(tag, items, registries);
+        ListTag savedItems = new ListTag();
+        for (int slot = 0; slot < items.size(); slot++) {
+            ItemStack stack = items.get(slot);
+            if (stack.isEmpty()) continue;
+            CompoundTag stackTag = stack.save(registries);
+            stackTag.putInt("Slot", slot);
+            savedItems.add(stackTag);
+        }
+        tag.put("Items", savedItems);
+        return tag;
     }
 
     public int getStoredSlotCount() {
@@ -60,6 +77,7 @@ public final class SharedStorageData extends SavedData {
     public ItemStack removeItemNoUpdate(int slot) {
         if (slot < 0 || slot >= items.size()) return ItemStack.EMPTY;
         ItemStack result = items.set(slot, ItemStack.EMPTY);
+        if (!result.isEmpty()) setDirty();
         return result;
     }
 
