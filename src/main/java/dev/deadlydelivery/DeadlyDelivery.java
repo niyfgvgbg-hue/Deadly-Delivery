@@ -127,7 +127,7 @@ public final class DeadlyDelivery implements ModInitializer {
     }
 
     private static void openSharedStorage(ServerPlayer player, int page) {
-        SharedStorageData storage = SharedStorageData.get(player.serverLevel());
+        SharedStorageData storage = SharedStorageData.get(player.getServer().overworld());
         player.openMenu(new SimpleMenuProvider(
             (syncId, inventory, viewer) -> ChestMenu.sixRows(syncId, inventory, storage.createPage(page - 1)),
             Component.literal("Shared Food Storage - Page " + page)
