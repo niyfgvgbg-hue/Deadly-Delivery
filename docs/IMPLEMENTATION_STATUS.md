@@ -10,8 +10,9 @@
 
 ## Not yet complete
 This is not a finished playable release. The following systems still require implementation and testing:
-- Unique food item registrations for all 12 confirmed Common items, with base prices, descriptions and HEAVY metadata.
-- Individual 16x16 pixel-art PNG textures, item model JSON files and English display names for all 12 Common items. The current item models use the generated-item display transform; custom 3D geometry is still missing.
+- Runtime verification of the 12 registered Common food items, including their held, dropped, inventory and chest appearance.
+- Individual 16x16 pixel-art PNG textures and English display names for all 12 Common items.
+- Custom cuboid 3D geometry and 1.21.11 item-definition JSON files for all 12 Common food items. These models are resource-level implementations and still need visual in-game verification.
 - Floor chests now receive randomized registered Common food stacks when a floor is generated.
 - Rarity-based loot weighting and the working barrel-drop trap are still missing.
 - Persistent multiplayer expedition state, shared lift storage, economy/shop, death/ghost/revival, and synchronized evacuation UI.
