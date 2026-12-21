@@ -2,6 +2,7 @@ package dev.deadlydelivery;
 
 import com.mojang.logging.LogUtils;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -106,6 +107,32 @@ public final class DeadlyDelivery implements ModInitializer {
                 }))
             )
         );
+
+        // Available to every player: storage pages are not operator-only.
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+            dispatcher.register(Commands.literal("ddstorage")
+                .executes(context -> {
+                    if (!(context.getSource().getEntity() instanceof ServerPlayer player)) return 0;
+                    openSharedStorage(player, 1);
+                    return 1;
+                })
+                .then(Commands.argument("page", IntegerArgumentType.integer(1))
+                    .executes(context -> {
+                        if (!(context.getSource().getEntity() instanceof ServerPlayer player)) return 0;
+                        openSharedStorage(player, IntegerArgumentType.getInteger(context, "page"));
+                        return 1;
+                    }))
+            )
+        );
+    }
+
+    private static void openSharedStorage(ServerPlayer player, int page) {
+        SharedStorageData storage = SharedStorageData.get(player.serverLevel());
+        player.openMenu(new SimpleMenuProvider(
+            (syncId, inventory, viewer) -> ChestMenu.sixRows(syncId, inventory, storage.createPage(page - 1)),
+            Component.literal("Shared Food Storage - Page " + page)
+        ));
+        player.sendSystemMessage(Component.literal("Shared storage page " + page + ". Use /ddstorage <page> to switch pages."));
     }
 
     private InteractionResult onUseBlock(net.minecraft.world.entity.player.Player player, Level world,
@@ -117,11 +144,7 @@ public final class DeadlyDelivery implements ModInitializer {
         if (mainElevator != null
                 && level.dimension().identifier().toString().equals(elevatorDimension)
                 && hit.getBlockPos().equals(mainElevator.offset(-1, 1, 1))) {
-            SharedStorageData storage = SharedStorageData.get(level);
-            serverPlayer.openMenu(new SimpleMenuProvider(
-                (syncId, inventory, viewer) -> ChestMenu.sixRows(syncId, inventory, storage.createPage(0)),
-                Component.literal("Shared Food Storage")
-            ));
+            openSharedStorage(serverPlayer, 1);
             return InteractionResult.SUCCESS;
         }
 
