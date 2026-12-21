@@ -1,7 +1,7 @@
 package dev.deadlydelivery;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.core.Registry;
 
@@ -39,7 +39,7 @@ public final class FoodItems {
         for (FoodDefinition definition : DEFINITIONS) {
             Item item = Registry.register(
                 BuiltInRegistries.ITEM,
-                ResourceLocation.fromNamespaceAndPath(DeadlyDelivery.MOD_ID, definition.id()),
+                Identifier.fromNamespaceAndPath(DeadlyDelivery.MOD_ID, definition.id()),
                 new Item(new Item.Properties().stacksTo(definition.heavy() ? 1 : 16))
             );
             ITEMS.put(definition.id(), item);
