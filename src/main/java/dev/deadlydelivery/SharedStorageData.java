@@ -88,6 +88,14 @@ public final class SharedStorageData extends SavedData {
             }
 
             @Override
+            public boolean isEmpty() {
+                for (int slot = 0; slot < PAGE_SIZE; slot++) {
+                    if (!getItem(slot).isEmpty()) return false;
+                }
+                return true;
+            }
+
+            @Override
             public ItemStack getItem(int slot) {
                 return slot < 0 || slot >= PAGE_SIZE ? ItemStack.EMPTY : SharedStorageData.this.getItem(globalSlot(slot));
             }
