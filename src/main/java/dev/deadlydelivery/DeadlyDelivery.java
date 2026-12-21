@@ -259,9 +259,9 @@ public final class DeadlyDelivery implements ModInitializer {
             var inventory = player.getInventory();
             int selectedSlot = inventory.getSelectedSlot();
 
-            for (int slot = 0; slot < inventory.items.size(); slot++) {
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
                 if (slot == selectedSlot) continue;
-                ItemStack stack = inventory.items.get(slot);
+                ItemStack stack = inventory.getItem(slot);
                 if (stack.isEmpty() || stack.getItem() != heavyItem) continue;
 
                 ItemStack heavyStack = stack.copy();
