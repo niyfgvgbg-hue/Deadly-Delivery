@@ -85,7 +85,8 @@ public final class DeadlyDelivery implements ModInitializer {
                     PANELS.clear();
                     mainElevator = null;
                     elevatorDimension = null;
-                    context.getSource().sendSuccess(() -> Component.literal("Removed tracked elevators: " + removed), true);
+                    final int removedCount = removed;
+                    context.getSource().sendSuccess(() -> Component.literal("Removed tracked elevators: " + removedCount), true);
                     return 1;
                 }))
                 .then(Commands.literal("info").executes(context -> {
