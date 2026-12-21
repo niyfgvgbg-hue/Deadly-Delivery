@@ -86,7 +86,7 @@ public final class DeadlyDelivery implements ModInitializer {
     }
 
     private static void trackFoodInInventory(ServerPlayer player) {
-        CourierPlayerData data = CourierPlayerData.get(player.serverLevel());
+        CourierPlayerData data = CourierPlayerData.get((ServerLevel) player.level());
         for (ItemStack stack : player.getInventory().items) {
             if (stack.isEmpty()) continue;
             for (Map.Entry<String, Item> food : FoodItems.ITEMS.entrySet()) {
