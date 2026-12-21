@@ -79,24 +79,25 @@ public final class DeadlyDelivery implements ModInitializer {
     }
 
     private static void ensureCourierTerminal(ServerPlayer player) {
-        for (ItemStack stack : player.getInventory().items) if (stack.is(COURIER_TERMINAL)) return;
-        for (ItemStack stack : player.getInventory().offhand) if (stack.is(COURIER_TERMINAL)) return;
+        if (player.getInventory().contains(stack -> stack.is(COURIER_TERMINAL))) return;
         ItemStack terminal = new ItemStack(COURIER_TERMINAL);
         if (!player.getInventory().add(terminal)) player.drop(terminal, false);
     }
 
     private static void trackFoodInInventory(ServerPlayer player) {
         CourierPlayerData data = CourierPlayerData.get((ServerLevel) player.level());
-        for (ItemStack stack : player.getInventory().items) {
-            if (stack.isEmpty()) continue;
-            for (Map.Entry<String, Item> food : FoodItems.ITEMS.entrySet()) {
-                if (stack.is(food.getValue())) { data.markFoodFound(player.getUUID(), food.getKey()); break; }
-            }
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
+            recordFoodStack(data, player, stack);
         }
-        for (ItemStack stack : player.getInventory().offhand) {
-            if (stack.isEmpty()) continue;
-            for (Map.Entry<String, Item> food : FoodItems.ITEMS.entrySet()) {
-                if (stack.is(food.getValue())) { data.markFoodFound(player.getUUID(), food.getKey()); break; }
+        recordFoodStack(data, player, player.getInventory().getItem(net.minecraft.world.entity.player.Inventory.SLOT_OFFHAND));
+    }
+
+    private static void recordFoodStack(CourierPlayerData data, ServerPlayer player, ItemStack stack) {
+        if (stack.isEmpty()) return;
+        for (Map.Entry<String, Item> food : FoodItems.ITEMS.entrySet()) {
+            if (stack.is(food.getValue())) {
+                data.markFoodFound(player.getUUID(), food.getKey());
+                return;
             }
         }
     }
