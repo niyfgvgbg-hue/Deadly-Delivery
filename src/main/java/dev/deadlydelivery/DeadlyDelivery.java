@@ -15,6 +15,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.level.block.PressurePlateBlock;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -109,8 +111,22 @@ public final class DeadlyDelivery implements ModInitializer {
     private InteractionResult onUseBlock(net.minecraft.world.entity.player.Player player, Level world,
                                     InteractionHand hand, BlockHitResult hit) {
         if (world.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
+        if (!(world instanceof ServerLevel level)) return InteractionResult.PASS;
+
+        // The lift's left-side chest is a shared, server-persistent storage page.
+        if (mainElevator != null
+                && level.dimension().identifier().toString().equals(elevatorDimension)
+                && hit.getBlockPos().equals(mainElevator.offset(-1, 1, 1))) {
+            SharedStorageData storage = SharedStorageData.get(level);
+            serverPlayer.openMenu(new SimpleMenuProvider(
+                (syncId, inventory, viewer) -> ChestMenu.sixRows(syncId, inventory, storage.createPage(0)),
+                Component.literal("Shared Food Storage")
+            ));
+            return InteractionResult.SUCCESS;
+        }
+
         Integer floor = PANELS.get(hit.getBlockPos());
-        if (floor == null || !(world instanceof ServerLevel level)) return InteractionResult.PASS;
+        if (floor == null) return InteractionResult.PASS;
 
         if (floor == 0) {
             if (mainElevator == null) return InteractionResult.PASS;
