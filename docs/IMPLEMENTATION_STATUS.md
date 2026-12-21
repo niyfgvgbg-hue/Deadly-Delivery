@@ -10,9 +10,10 @@
 
 ## Not yet complete
 This is not a finished playable release. The following systems still require implementation and testing:
-- Unique food item registrations for all 12 confirmed Common items, base prices and HEAVY metadata; item model JSON and English display names are present. Dedicated PNG textures and final 3D geometry are still missing.
-- Rarity-based loot tables and actual chest population.
-- Working barrel-drop trap and chest loot population.
+- Unique food item registrations for all 12 confirmed Common items, with base prices, descriptions and HEAVY metadata.
+- Individual 16x16 pixel-art PNG textures, item model JSON files and English display names for all 12 Common items. The current item models use the generated-item display transform; custom 3D geometry is still missing.
+- Floor chests now receive randomized registered Common food stacks when a floor is generated.
+- Rarity-based loot weighting and the working barrel-drop trap are still missing.
 - Persistent multiplayer expedition state, shared lift storage, economy/shop, death/ghost/revival, and synchronized evacuation UI.
 - Custom elevator visuals, proper door/panel GUI, sound and animations.
 - End-to-end game testing and a distributable JAR.
