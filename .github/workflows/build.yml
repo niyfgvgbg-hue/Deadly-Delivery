@@ -26,3 +26,10 @@ jobs:
           gradle-version: 9.2.1
       - name: Build mod
         run: gradle build --no-daemon
+      - name: Upload mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: deadly-delivery-1.21.11
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
