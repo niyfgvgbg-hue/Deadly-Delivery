@@ -37,6 +37,7 @@ public final class DeadlyDelivery implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        FoodItems.register();
         registerCommands();
         UseBlockCallback.EVENT.register(this::onUseBlock);
         LOGGER.info("Deadly Delivery initialized.");
@@ -97,10 +98,10 @@ public final class DeadlyDelivery implements ModInitializer {
                                     InteractionHand hand, BlockHitResult hit) {
         if (world.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
         Integer floor = PANELS.get(hit.getBlockPos());
-        if (floor == null || !(world instanceof ServerLevel level)) return ActionResult.PASS;
+        if (floor == null || !(world instanceof ServerLevel level)) return InteractionResult.PASS;
 
         if (floor == 0) {
-            if (mainElevator == null) return ActionResult.PASS;
+            if (mainElevator == null) return InteractionResult.PASS;
             PLAYER_ELEVATORS.put(serverPlayer.getUUID(), mainElevator);
             PLAYER_DIMENSIONS.put(serverPlayer.getUUID(), elevatorDimension);
             PLAYER_FLOORS.put(serverPlayer.getUUID(), 1);
