@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -14,6 +15,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.PressurePlateBlock;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.BlockHitResult;
@@ -30,6 +33,7 @@ public final class DeadlyDelivery implements ModInitializer {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     private static final Map<BlockPos, Integer> PANELS = new ConcurrentHashMap<>();
+    private static final Map<BlockPos, BlockPos> BARREL_TRAPS = new ConcurrentHashMap<>();
     private static final Set<BlockPos> ELEVATORS = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, Integer> PLAYER_FLOORS = new ConcurrentHashMap<>();
     private static final Map<UUID, BlockPos> PLAYER_ELEVATORS = new ConcurrentHashMap<>();
@@ -43,6 +47,7 @@ public final class DeadlyDelivery implements ModInitializer {
         FoodItems.register();
         registerCommands();
         UseBlockCallback.EVENT.register(this::onUseBlock);
+        ServerTickEvents.END_SERVER_TICK.register(server -> processBarrelTraps(server.overworld()));
         LOGGER.info("Deadly Delivery initialized.");
     }
 
@@ -222,10 +227,17 @@ public final class DeadlyDelivery implements ModInitializer {
         level.setBlock(secondChest, Blocks.CHEST.defaultBlockState(), 3);
         fillFoodChest(level, firstChest, floor, 0);
         fillFoodChest(level, secondChest, floor, 1);
-        level.setBlock(origin.offset(-8, 1, 8), Blocks.BARREL.defaultBlockState(), 3);
-        level.setBlock(origin.offset(-8, 0, 8), Blocks.STONE_PRESSURE_PLATE.defaultBlockState(), 3);
-        level.setBlock(origin.offset(8, 1, -8), Blocks.BARREL.defaultBlockState(), 3);
-        level.setBlock(origin.offset(8, 0, -8), Blocks.STONE_PRESSURE_PLATE.defaultBlockState(), 3);
+        // Clear pressure plates trigger the adjacent barrels once when stepped on.
+        BlockPos firstPlate = origin.offset(-8, 0, 8);
+        BlockPos firstBarrel = origin.offset(-8, 1, 9);
+        BlockPos secondPlate = origin.offset(8, 0, -8);
+        BlockPos secondBarrel = origin.offset(8, 1, -9);
+        level.setBlock(firstPlate, Blocks.STONE_PRESSURE_PLATE.defaultBlockState(), 3);
+        level.setBlock(firstBarrel, Blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(secondPlate, Blocks.STONE_PRESSURE_PLATE.defaultBlockState(), 3);
+        level.setBlock(secondBarrel, Blocks.BARREL.defaultBlockState(), 3);
+        BARREL_TRAPS.put(firstPlate.immutable(), firstBarrel.immutable());
+        BARREL_TRAPS.put(secondPlate.immutable(), secondBarrel.immutable());
 
         BlockPos nextPanel = origin.offset(0, 1, 11);
         level.setBlock(nextPanel, Blocks.STONE_BUTTON.defaultBlockState(), 3);
@@ -236,6 +248,27 @@ public final class DeadlyDelivery implements ModInitializer {
         }
     }
 
+
+    private static void processBarrelTraps(ServerLevel level) {
+        for (var entry : Map.copyOf(BARREL_TRAPS).entrySet()) {
+            BlockPos plate = entry.getKey();
+            BlockPos barrel = entry.getValue();
+            if (!level.hasChunkAt(plate) || !level.hasChunkAt(barrel)) continue;
+            var state = level.getBlockState(plate);
+            if (!state.hasProperty(PressurePlateBlock.POWERED) || !state.getValue(PressurePlateBlock.POWERED)) continue;
+            if (level.getBlockState(barrel).is(Blocks.BARREL)) {
+                var food = FoodItems.ITEMS.values().stream().toList();
+                if (!food.isEmpty()) {
+                    ItemStack reward = new ItemStack(food.get(level.random.nextInt(food.size())));
+                    ItemEntity dropped = new ItemEntity(level, barrel.getX() + 0.5, barrel.getY() + 0.8, barrel.getZ() + 0.5, reward);
+                    dropped.setDefaultPickUpDelay();
+                    level.addFreshEntity(dropped);
+                }
+                level.setBlock(barrel, Blocks.AIR.defaultBlockState(), 3);
+            }
+            BARREL_TRAPS.remove(plate);
+        }
+    }
 
     private static void fillFoodChest(ServerLevel level, BlockPos pos, int floor, int chestIndex) {
         if (!(level.getBlockEntity(pos) instanceof ChestBlockEntity chest)) return;
