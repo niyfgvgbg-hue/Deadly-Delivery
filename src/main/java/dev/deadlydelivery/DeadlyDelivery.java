@@ -13,6 +13,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.InteractionResult;
 import org.slf4j.Logger;
@@ -213,8 +216,12 @@ public final class DeadlyDelivery implements ModInitializer {
         }
 
         // Loot containers and the barrel-over-pressure-plate room prop.
-        level.setBlock(origin.offset(-8, 1, -8), Blocks.CHEST.defaultBlockState(), 3);
-        level.setBlock(origin.offset(8, 1, 8), Blocks.CHEST.defaultBlockState(), 3);
+        BlockPos firstChest = origin.offset(-8, 1, -8);
+        BlockPos secondChest = origin.offset(8, 1, 8);
+        level.setBlock(firstChest, Blocks.CHEST.defaultBlockState(), 3);
+        level.setBlock(secondChest, Blocks.CHEST.defaultBlockState(), 3);
+        fillFoodChest(level, firstChest, floor, 0);
+        fillFoodChest(level, secondChest, floor, 1);
         level.setBlock(origin.offset(-8, 1, 8), Blocks.BARREL.defaultBlockState(), 3);
         level.setBlock(origin.offset(-8, 0, 8), Blocks.STONE_PRESSURE_PLATE.defaultBlockState(), 3);
         level.setBlock(origin.offset(8, 1, -8), Blocks.BARREL.defaultBlockState(), 3);
@@ -227,6 +234,24 @@ public final class DeadlyDelivery implements ModInitializer {
             level.setBlock(origin.offset(0, 1, -10), Blocks.OBSIDIAN.defaultBlockState(), 3);
             level.setBlock(origin.offset(0, 2, -10), Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
         }
+    }
+
+
+    private static void fillFoodChest(ServerLevel level, BlockPos pos, int floor, int chestIndex) {
+        if (!(level.getBlockEntity(pos) instanceof ChestBlockEntity chest)) return;
+        var food = FoodItems.ITEMS.values().stream().toList();
+        if (food.isEmpty()) return;
+        RandomSource random = RandomSource.create(
+            level.getSeed() ^ ((long) floor * 341873128712L) ^ ((long) chestIndex * 132897987541L)
+        );
+        int slots = 5 + random.nextInt(4);
+        for (int i = 0; i < slots; i++) {
+            int slot = random.nextInt(chest.getContainerSize());
+            var item = food.get(random.nextInt(food.size()));
+            int count = 1 + random.nextInt(2);
+            chest.setItem(slot, new ItemStack(item, count));
+        }
+        chest.setChanged();
     }
 
     private static void clearElevator(ServerLevel level, BlockPos origin) {
