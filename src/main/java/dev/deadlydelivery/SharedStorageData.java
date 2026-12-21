@@ -111,6 +111,11 @@ public final class SharedStorageData extends SavedData {
             }
 
             @Override
+            public boolean canPlaceItem(int slot, ItemStack stack) {
+                return stack.isEmpty() || FoodItems.ITEMS.containsValue(stack.getItem());
+            }
+
+            @Override
             public void setItem(int slot, ItemStack stack) {
                 if (slot >= 0 && slot < PAGE_SIZE) SharedStorageData.this.setItem(globalSlot(slot), stack);
             }
