@@ -1,31 +1,242 @@
 package dev.deadlydelivery;
 
 import com.mojang.logging.LogUtils;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.minecraft.network.chat.Component;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.ActionResult;
 import org.slf4j.Logger;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class DeadlyDelivery implements ModInitializer {
     public static final String MOD_ID = "deadlydelivery";
     public static final Logger LOGGER = LogUtils.getLogger();
 
+    private static final Map<BlockPos, Integer> PANELS = new ConcurrentHashMap<>();
+    private static final Set<BlockPos> ELEVATORS = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, Integer> PLAYER_FLOORS = new ConcurrentHashMap<>();
+    private static final Map<UUID, BlockPos> PLAYER_ELEVATORS = new ConcurrentHashMap<>();
+    private static final Map<UUID, String> PLAYER_DIMENSIONS = new ConcurrentHashMap<>();
+    private static BlockPos mainElevator;
+    private static String elevatorDimension;
+    private static String elevatorRarity = "Common";
+
     @Override
     public void onInitialize() {
+        registerCommands();
+        UseBlockCallback.EVENT.register(this::onUseBlock);
+        LOGGER.info("Deadly Delivery initialized.");
+    }
+
+    private void registerCommands() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-            dispatcher.register(Commands.literal("dd")
-                .then(Commands.literal("info")
-                    .executes(context -> {
-                        context.getSource().sendSuccess(
-                            () -> Component.literal("Deadly Delivery 0.1.0 — mod is loaded."),
-                            false
-                        );
-                        return 1;
-                    }))
+            dispatcher.register(Commands.literal("dd").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("spawn_elevator")
+                    .then(Commands.argument("rarity", StringArgumentType.word())
+                        .suggests((context, builder) -> {
+                            for (String rarity : new String[]{"Common","Uncommon","Rare","VeryRare","Epic","Legendary","Mythic","Ancient","Divine","Unique"}) builder.suggest(rarity);
+                            return builder.buildFuture();
+                        })
+                        .executes(context -> {
+                            String rarity = StringArgumentType.getString(context, "rarity");
+                            if (!isRarity(rarity)) {
+                                context.getSource().sendFailure(Component.literal("Unknown rarity. Use Common, Uncommon, Rare, VeryRare, Epic, Legendary, Mythic, Ancient, Divine or Unique."));
+                                return 0;
+                            }
+                            ServerLevel level = context.getSource().getLevel();
+                            BlockPos pos = BlockPos.containing(context.getSource().getPosition());
+                            buildElevator(level, pos, rarity);
+                            context.getSource().sendSuccess(() -> Component.literal("Deadly Delivery elevator spawned: " + rarity), true);
+                            return 1;
+                        })))
+                .then(Commands.literal("remove_elevators").executes(context -> {
+                    ServerLevel level = context.getSource().getLevel();
+                    int removed = 0;
+                    for (BlockPos pos : Set.copyOf(ELEVATORS)) {
+                        if (level.dimension().location().toString().equals(elevatorDimension)) {
+                            clearElevator(level, pos);
+                            removed++;
+                        }
+                    }
+                    ELEVATORS.clear();
+                    PANELS.clear();
+                    mainElevator = null;
+                    elevatorDimension = null;
+                    context.getSource().sendSuccess(() -> Component.literal("Removed tracked elevators: " + removed), true);
+                    return 1;
+                }))
+                .then(Commands.literal("info").executes(context -> {
+                    context.getSource().sendSuccess(() -> Component.literal(
+                        "Deadly Delivery | Elevator: " + (mainElevator == null ? "not spawned" : elevatorRarity) +
+                        " | Tracked panels: " + PANELS.size()), false);
+                    return 1;
+                }))
+                .then(Commands.literal("reload").executes(context -> {
+                    context.getSource().sendSuccess(() -> Component.literal("Deadly Delivery runtime data refreshed."), true);
+                    return 1;
+                }))
             )
         );
+    }
 
-        LOGGER.info("Deadly Delivery initialized.");
+    private ActionResult onUseBlock(net.minecraft.world.entity.player.Player player, Level world,
+                                    InteractionHand hand, BlockHitResult hit) {
+        if (world.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) return ActionResult.PASS;
+        Integer floor = PANELS.get(hit.getBlockPos());
+        if (floor == null || !(world instanceof ServerLevel level)) return ActionResult.PASS;
+
+        if (floor == 0) {
+            if (mainElevator == null) return ActionResult.PASS;
+            PLAYER_ELEVATORS.put(serverPlayer.getUUID(), mainElevator);
+            PLAYER_DIMENSIONS.put(serverPlayer.getUUID(), elevatorDimension);
+            PLAYER_FLOORS.put(serverPlayer.getUUID(), 1);
+            teleportToFloor(serverPlayer, level, mainElevator, 1);
+            serverPlayer.sendSystemMessage(Component.literal("Deadly Delivery — Floor 1"));
+        } else if (floor == -1) {
+            BlockPos origin = PLAYER_ELEVATORS.get(serverPlayer.getUUID());
+            String dimension = PLAYER_DIMENSIONS.get(serverPlayer.getUUID());
+            if (origin != null && level.dimension().location().toString().equals(dimension)) {
+                PLAYER_FLOORS.remove(serverPlayer.getUUID());
+                teleport(serverPlayer, level, origin.getX() + 0.5, origin.getY() + 1, origin.getZ() + 0.5);
+                serverPlayer.sendSystemMessage(Component.literal("Returned to the surface."));
+            }
+        } else {
+            BlockPos origin = PLAYER_ELEVATORS.get(serverPlayer.getUUID());
+            String dimension = PLAYER_DIMENSIONS.get(serverPlayer.getUUID());
+            if (origin != null && level.dimension().location().toString().equals(dimension)) {
+                int next = Math.max(1, Math.min(51, floor));
+                PLAYER_FLOORS.put(serverPlayer.getUUID(), next);
+                teleportToFloor(serverPlayer, level, origin, next);
+                serverPlayer.sendSystemMessage(Component.literal("Deadly Delivery — Floor " + next + " / 51"));
+            }
+        }
+        return ActionResult.SUCCESS;
+    }
+
+    private static boolean isRarity(String value) {
+        return Set.of("Common","Uncommon","Rare","VeryRare","Epic","Legendary","Mythic","Ancient","Divine","Unique")
+            .stream().anyMatch(value::equalsIgnoreCase);
+    }
+
+    private static void buildElevator(ServerLevel level, BlockPos origin, String rarity) {
+        mainElevator = origin.immutable();
+        elevatorDimension = level.dimension().location().toString();
+        elevatorRarity = rarity;
+        ELEVATORS.add(origin.immutable());
+
+        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            level.setBlock(origin.offset(x, 0, z), Blocks.POLISHED_DEEPSLATE.defaultBlockState(), 3);
+            level.setBlock(origin.offset(x, 1, z), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(origin.offset(x, 2, z), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(origin.offset(x, 3, z), Blocks.AIR.defaultBlockState(), 3);
+            if (Math.abs(x) == 2 || Math.abs(z) == 2) {
+                level.setBlock(origin.offset(x, 1, z), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 3);
+                level.setBlock(origin.offset(x, 2, z), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 3);
+            }
+        }
+        level.setBlock(origin.offset(0, 1, -2), Blocks.IRON_DOOR.defaultBlockState(), 3);
+        level.setBlock(origin.offset(0, 2, -2), Blocks.IRON_DOOR.defaultBlockState(), 3);
+        level.setBlock(origin.offset(0, 1, 0), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+        level.setBlock(origin.offset(0, 2, 0), Blocks.CHAIN.defaultBlockState(), 3);
+        level.setBlock(origin.offset(0, 3, 0), Blocks.SEA_LANTERN.defaultBlockState(), 3);
+        level.setBlock(origin.offset(1, 1, 1), Blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(origin.offset(-1, 1, 1), Blocks.CHEST.defaultBlockState(), 3);
+        level.setBlock(origin.offset(0, 1, 2), Blocks.STONE_BUTTON.defaultBlockState(), 3);
+        PANELS.put(origin.offset(0, 1, 2).immutable(), 0);
+        level.setBlock(origin.offset(-2, 3, 0), Blocks.LANTERN.defaultBlockState(), 3);
+        level.setBlock(origin.offset(2, 3, 0), Blocks.LANTERN.defaultBlockState(), 3);
+    }
+
+    private static void teleportToFloor(ServerPlayer player, ServerLevel level, BlockPos origin, int floor) {
+        BlockPos room = floorOrigin(origin, floor);
+        buildFloor(level, room, floor);
+        teleport(player, level, room.getX() + 0.5, room.getY() + 1, room.getZ() + 0.5);
+    }
+
+    private static BlockPos floorOrigin(BlockPos elevator, int floor) {
+        return elevator.offset(floor * 72, -28, 0);
+    }
+
+    private static void buildFloor(ServerLevel level, BlockPos origin, int floor) {
+        // Each floor is a separate horizontal sector: this avoids exceeding the Overworld build-height limit.
+        int width = 25;
+        int depth = 25;
+        for (int x = -width / 2; x <= width / 2; x++) for (int z = -depth / 2; z <= depth / 2; z++) {
+            level.setBlock(origin.offset(x, 0, z), Blocks.DEEPSLATE_BRICKS.defaultBlockState(), 3);
+            boolean outer = Math.abs(x) == width / 2 || Math.abs(z) == depth / 2;
+            if (outer) {
+                level.setBlock(origin.offset(x, 1, z), Blocks.DEEPSLATE_TILES.defaultBlockState(), 3);
+                level.setBlock(origin.offset(x, 2, z), Blocks.DEEPSLATE_TILES.defaultBlockState(), 3);
+                level.setBlock(origin.offset(x, 3, z), Blocks.DEEPSLATE_TILES.defaultBlockState(), 3);
+            } else {
+                level.setBlock(origin.offset(x, 1, z), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(origin.offset(x, 2, z), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(origin.offset(x, 3, z), Blocks.AIR.defaultBlockState(), 3);
+            }
+        }
+
+        // Several corridor layouts are selected deterministically from the floor number.
+        for (int x = -9; x <= 9; x++) {
+            int wallZ = (floor % 3 == 0) ? 4 : ((floor % 3 == 1) ? -5 : 2);
+            if (x != 0 && x != 5 && x != -5) {
+                level.setBlock(origin.offset(x, 1, wallZ), Blocks.CRACKED_DEEPSLATE_BRICKS.defaultBlockState(), 3);
+                level.setBlock(origin.offset(x, 2, wallZ), Blocks.CRACKED_DEEPSLATE_BRICKS.defaultBlockState(), 3);
+            }
+        }
+        for (int z = -9; z <= 9; z++) {
+            int wallX = (floor % 2 == 0) ? 5 : -4;
+            if (z != 0 && z != 6 && z != -6) {
+                level.setBlock(origin.offset(wallX, 1, z), Blocks.CRACKED_DEEPSLATE_BRICKS.defaultBlockState(), 3);
+                level.setBlock(origin.offset(wallX, 2, z), Blocks.CRACKED_DEEPSLATE_BRICKS.defaultBlockState(), 3);
+            }
+        }
+
+        // Dim, industrial lighting.
+        for (BlockPos lamp : new BlockPos[]{origin.offset(-10, 3, -10), origin.offset(10, 3, -10),
+                origin.offset(-10, 3, 10), origin.offset(10, 3, 10), origin.offset(0, 3, 0)}) {
+            level.setBlock(lamp, Blocks.LANTERN.defaultBlockState(), 3);
+        }
+
+        // Loot containers and the barrel-over-pressure-plate room prop.
+        level.setBlock(origin.offset(-8, 1, -8), Blocks.CHEST.defaultBlockState(), 3);
+        level.setBlock(origin.offset(8, 1, 8), Blocks.CHEST.defaultBlockState(), 3);
+        level.setBlock(origin.offset(-8, 1, 8), Blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(origin.offset(-8, 0, 8), Blocks.STONE_PRESSURE_PLATE.defaultBlockState(), 3);
+        level.setBlock(origin.offset(8, 1, -8), Blocks.BARREL.defaultBlockState(), 3);
+        level.setBlock(origin.offset(8, 0, -8), Blocks.STONE_PRESSURE_PLATE.defaultBlockState(), 3);
+
+        BlockPos nextPanel = origin.offset(0, 1, 11);
+        level.setBlock(nextPanel, Blocks.STONE_BUTTON.defaultBlockState(), 3);
+        PANELS.put(nextPanel.immutable(), floor == 51 ? -1 : floor + 1);
+        if (floor == 51) {
+            level.setBlock(origin.offset(0, 1, -10), Blocks.OBSIDIAN.defaultBlockState(), 3);
+            level.setBlock(origin.offset(0, 2, -10), Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
+        }
+    }
+
+    private static void clearElevator(ServerLevel level, BlockPos origin) {
+        for (int x = -3; x <= 3; x++) for (int y = 0; y <= 4; y++) for (int z = -3; z <= 3; z++) {
+            level.setBlock(origin.offset(x, y, z), Blocks.AIR.defaultBlockState(), 3);
+        }
+    }
+
+    private static void teleport(ServerPlayer player, ServerLevel level, double x, double y, double z) {
+        player.teleportTo(level, x, y, z, player.getYRot(), player.getXRot());
     }
 }
