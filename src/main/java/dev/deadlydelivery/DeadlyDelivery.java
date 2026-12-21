@@ -80,7 +80,7 @@ public final class DeadlyDelivery implements ModInitializer {
                 .then(Commands.literal("remove_elevators").executes(context -> {
                     ServerLevel level = context.getSource().getLevel();
                     if (mainOrigin != null && level.dimension().identifier().toString().equals(mainDimension)) {
-                        clearBox(level, mainOrigin.offset(-10, -38, -10), mainOrigin.offset(10, 5, 10));
+                        clearGeneratedZones(level, mainOrigin);
                     }
                     PANELS.clear();
                     TRACKED_ORIGINS.clear();
@@ -167,7 +167,7 @@ public final class DeadlyDelivery implements ModInitializer {
 
     private static void buildEntryAndHub(ServerLevel level, BlockPos origin, String rarity) {
         if (mainOrigin != null && mainDimension != null && mainDimension.equals(level.dimension().identifier().toString())) {
-            clearBox(level, mainOrigin.offset(-10, -38, -10), mainOrigin.offset(10, 5, 10));
+            clearGeneratedZones(level, mainOrigin);
         }
         PANELS.clear();
         PLAYER_ORIGINS.clear();
@@ -315,6 +315,14 @@ public final class DeadlyDelivery implements ModInitializer {
 
     private static void teleport(ServerPlayer player, ServerLevel level, double x, double y, double z) {
         player.teleportTo(x, y, z);
+    }
+
+    private static void clearGeneratedZones(ServerLevel level, BlockPos origin) {
+        clearBox(level, origin.offset(-10, -10, -10), origin.offset(10, 5, 10));
+        BlockPos hub = hubAnchor(origin);
+        clearBox(level, hub.offset(-10, -2, -10), hub.offset(10, 6, 10));
+        BlockPos floor = floorAnchor(origin);
+        clearBox(level, floor.offset(-FLOOR_RADIUS, -1, -FLOOR_RADIUS), floor.offset(FLOOR_RADIUS, FLOOR_HEIGHT, FLOOR_RADIUS));
     }
 
     private static void clearBox(ServerLevel level, BlockPos min, BlockPos max) {
