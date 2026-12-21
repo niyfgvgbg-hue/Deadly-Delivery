@@ -53,8 +53,16 @@ public final class SharedStorageData extends SavedData {
 
     public ItemStack removeItem(int slot, int amount) {
         if (slot < 0 || slot >= items.size()) return ItemStack.EMPTY;
-        ItemStack result = ContainerHelper.removeItem(items, slot, amount);
-        if (!result.isEmpty()) setDirty();
+        ItemStack stack = items.get(slot);
+        if (stack.isEmpty() || amount <= 0) return ItemStack.EMPTY;
+        ItemStack result;
+        if (stack.getCount() <= amount) {
+            result = stack;
+            items.set(slot, ItemStack.EMPTY);
+        } else {
+            result = stack.split(amount);
+        }
+        setDirty();
         return result;
     }
 
