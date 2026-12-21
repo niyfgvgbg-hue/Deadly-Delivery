@@ -6,6 +6,8 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -16,6 +18,12 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
@@ -44,6 +52,15 @@ public final class DeadlyDelivery implements ModInitializer {
     private static int currentFloor = 0;
     private static BlockPos activeFloorOrigin;
 
+    public static final Item COURIER_TERMINAL = registerCourierTerminal();
+
+    private static Item registerCourierTerminal() {
+        Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, "courier_terminal");
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
+        return Registry.register(BuiltInRegistries.ITEM, id,
+            new CourierTerminalItem(new Item.Properties().setId(key).stacksTo(1)));
+    }
+
     private static final int FLOOR_RADIUS = 17;
     private static final int FLOOR_HEIGHT = 7;
 
@@ -52,9 +69,35 @@ public final class DeadlyDelivery implements ModInitializer {
         FoodItems.register();
         registerCommands();
         UseBlockCallback.EVENT.register(this::onUseBlock);
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> ensureCourierTerminal(handler.player));
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) trackFoodInInventory(player);
+        });
         LOGGER.info("Deadly Delivery initialized: instant zone transitions, reusable floor sector, no traps.");
     }
 
+    private static void ensureCourierTerminal(ServerPlayer player) {
+        for (ItemStack stack : player.getInventory().items) if (stack.is(COURIER_TERMINAL)) return;
+        for (ItemStack stack : player.getInventory().offhand) if (stack.is(COURIER_TERMINAL)) return;
+        ItemStack terminal = new ItemStack(COURIER_TERMINAL);
+        if (!player.getInventory().add(terminal)) player.drop(terminal, false);
+    }
+
+    private static void trackFoodInInventory(ServerPlayer player) {
+        CourierPlayerData data = CourierPlayerData.get(player.serverLevel());
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.isEmpty()) continue;
+            for (Map.Entry<String, Item> food : FoodItems.ITEMS.entrySet()) {
+                if (stack.is(food.getValue())) { data.markFoodFound(player.getUUID(), food.getKey()); break; }
+            }
+        }
+        for (ItemStack stack : player.getInventory().offhand) {
+            if (stack.isEmpty()) continue;
+            for (Map.Entry<String, Item> food : FoodItems.ITEMS.entrySet()) {
+                if (stack.is(food.getValue())) { data.markFoodFound(player.getUUID(), food.getKey()); break; }
+            }
+        }
+    }
     private void registerCommands() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
             dispatcher.register(Commands.literal("dd")
@@ -148,6 +191,7 @@ public final class DeadlyDelivery implements ModInitializer {
                 if (currentFloor == 0) currentFloor = 1;
                 else currentFloor++;
                 currentFloor = Math.min(currentFloor, 51);
+                CourierPlayerData.get(level).recordFloor(serverPlayer.getUUID(), currentFloor);
                 generateOrReplaceFloor(level, currentFloor);
                 teleportToFloor(serverPlayer, level);
                 serverPlayer.sendSystemMessage(Component.literal("Descending... Floor " + currentFloor + " / 51"));
