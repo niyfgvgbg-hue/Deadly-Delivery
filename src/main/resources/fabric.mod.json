@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "deadlydelivery",
+  "version": "${version}",
+  "name": "Deadly Delivery",
+  "description": "A cooperative underground delivery horror experience.",
+  "authors": ["Deadly Delivery Team"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.deadlydelivery.DeadlyDelivery"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
