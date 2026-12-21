@@ -1,9 +1,11 @@
 package dev.deadlydelivery;
 
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.Item;
 import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Item;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -37,10 +39,14 @@ public final class FoodItems {
 
     public static void register() {
         for (FoodDefinition definition : DEFINITIONS) {
+            Identifier id = Identifier.fromNamespaceAndPath(DeadlyDelivery.MOD_ID, definition.id());
+            ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, id);
             Item item = Registry.register(
                 BuiltInRegistries.ITEM,
-                Identifier.fromNamespaceAndPath(DeadlyDelivery.MOD_ID, definition.id()),
-                new Item(new Item.Properties().stacksTo(definition.heavy() ? 1 : 16))
+                id,
+                new Item(new Item.Properties()
+                    .setId(itemKey)
+                    .stacksTo(definition.heavy() ? 1 : 16))
             );
             ITEMS.put(definition.id(), item);
             CATALOGUE.put(definition.id(), definition);
