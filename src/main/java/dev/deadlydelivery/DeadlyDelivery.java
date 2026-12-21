@@ -47,7 +47,10 @@ public final class DeadlyDelivery implements ModInitializer {
         FoodItems.register();
         registerCommands();
         UseBlockCallback.EVENT.register(this::onUseBlock);
-        ServerTickEvents.END_SERVER_TICK.register(server -> processBarrelTraps(server.overworld()));
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            processBarrelTraps(server.overworld());
+            enforceHeavyCarry(server);
+        });
         LOGGER.info("Deadly Delivery initialized.");
     }
 
@@ -241,6 +244,38 @@ public final class DeadlyDelivery implements ModInitializer {
         if (floor == 51) {
             level.setBlock(origin.offset(0, 1, -10), Blocks.OBSIDIAN.defaultBlockState(), 3);
             level.setBlock(origin.offset(0, 2, -10), Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
+        }
+    }
+
+    /**
+     * HEAVY food may only occupy the player's main hand or offhand.
+     * If both hands are occupied, an item found in the regular inventory is dropped.
+     */
+    private static void enforceHeavyCarry(net.minecraft.server.MinecraftServer server) {
+        var heavyItem = FoodItems.get("burnt_turkey");
+        if (heavyItem == null) return;
+
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            var inventory = player.getInventory();
+            int selectedSlot = inventory.getSelectedSlot();
+
+            for (int slot = 0; slot < inventory.items.size(); slot++) {
+                if (slot == selectedSlot) continue;
+                ItemStack stack = inventory.items.get(slot);
+                if (stack.isEmpty() || stack.getItem() != heavyItem) continue;
+
+                ItemStack heavyStack = stack.copy();
+                inventory.setItem(slot, ItemStack.EMPTY);
+
+                if (player.getMainHandItem().isEmpty()) {
+                    inventory.setItem(selectedSlot, heavyStack);
+                } else if (player.getOffhandItem().isEmpty()) {
+                    player.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, heavyStack);
+                } else {
+                    player.drop(heavyStack, true);
+                }
+                inventory.setChanged();
+            }
         }
     }
 
