@@ -53,7 +53,7 @@ public final class DeadlyDelivery implements ModInitializer {
 
     private void registerCommands() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-            dispatcher.register(Commands.literal("dd").requires(source -> source.getEntity() instanceof ServerPlayer player && source.getServer().getPlayerList().isOp(player.getGameProfile()))
+            dispatcher.register(Commands.literal("dd").requires(source -> source.getEntity() instanceof ServerPlayer player && source.getServer().getPlayerList().isOp(player.nameAndId()))
                 .then(Commands.literal("spawn_elevator")
                     .then(Commands.argument("rarity", StringArgumentType.word())
                         .suggests((context, builder) -> {
@@ -181,7 +181,6 @@ public final class DeadlyDelivery implements ModInitializer {
     }
 
     private static void buildFloor(ServerLevel level, BlockPos origin, int floor) {
-        // Each floor is a separate horizontal sector: this avoids exceeding the Overworld build-height limit.
         int width = 25;
         int depth = 25;
         for (int x = -width / 2; x <= width / 2; x++) for (int z = -depth / 2; z <= depth / 2; z++) {
@@ -198,7 +197,6 @@ public final class DeadlyDelivery implements ModInitializer {
             }
         }
 
-        // Several corridor layouts are selected deterministically from the floor number.
         for (int x = -9; x <= 9; x++) {
             int wallZ = (floor % 3 == 0) ? 4 : ((floor % 3 == 1) ? -5 : 2);
             if (x != 0 && x != 5 && x != -5) {
@@ -214,20 +212,17 @@ public final class DeadlyDelivery implements ModInitializer {
             }
         }
 
-        // Dim, industrial lighting.
         for (BlockPos lamp : new BlockPos[]{origin.offset(-10, 3, -10), origin.offset(10, 3, -10),
                 origin.offset(-10, 3, 10), origin.offset(10, 3, 10), origin.offset(0, 3, 0)}) {
             level.setBlock(lamp, Blocks.LANTERN.defaultBlockState(), 3);
         }
 
-        // Loot containers and the barrel-over-pressure-plate room prop.
         BlockPos firstChest = origin.offset(-8, 1, -8);
         BlockPos secondChest = origin.offset(8, 1, 8);
         level.setBlock(firstChest, Blocks.CHEST.defaultBlockState(), 3);
         level.setBlock(secondChest, Blocks.CHEST.defaultBlockState(), 3);
         fillFoodChest(level, firstChest, floor, 0);
         fillFoodChest(level, secondChest, floor, 1);
-        // Clear pressure plates trigger the adjacent barrels once when stepped on.
         BlockPos firstPlate = origin.offset(-8, 0, 8);
         BlockPos firstBarrel = origin.offset(-8, 1, 9);
         BlockPos secondPlate = origin.offset(8, 0, -8);
@@ -247,7 +242,6 @@ public final class DeadlyDelivery implements ModInitializer {
             level.setBlock(origin.offset(0, 2, -10), Blocks.CRYING_OBSIDIAN.defaultBlockState(), 3);
         }
     }
-
 
     private static void processBarrelTraps(ServerLevel level) {
         for (var entry : Map.copyOf(BARREL_TRAPS).entrySet()) {
