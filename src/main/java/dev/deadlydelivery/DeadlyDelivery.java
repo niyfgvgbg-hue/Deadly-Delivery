@@ -53,7 +53,7 @@ public final class DeadlyDelivery implements ModInitializer {
 
     private void registerCommands() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-            dispatcher.register(Commands.literal("dd").requires(source -> source.getEntity() instanceof ServerPlayer player && player.hasPermissions(2))
+            dispatcher.register(Commands.literal("dd").requires(source -> source.getEntity() instanceof ServerPlayer player && source.getServer().getPlayerList().isOp(player.getGameProfile()))
                 .then(Commands.literal("spawn_elevator")
                     .then(Commands.argument("rarity", StringArgumentType.word())
                         .suggests((context, builder) -> {
