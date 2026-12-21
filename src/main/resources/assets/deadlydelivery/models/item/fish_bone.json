@@ -1,6 +1,389 @@
 {
-  "parent": "minecraft:item/generated",
+  "credit": "Deadly Delivery custom 3D food model",
   "textures": {
     "layer0": "deadlydelivery:item/fish_bone"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        7,
+        7
+      ],
+      "to": [
+        14,
+        9,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#layer0"
+        },
+        "south": {
+          "texture": "#layer0"
+        },
+        "east": {
+          "texture": "#layer0"
+        },
+        "west": {
+          "texture": "#layer0"
+        },
+        "up": {
+          "texture": "#layer0"
+        },
+        "down": {
+          "texture": "#layer0"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        6,
+        6
+      ],
+      "to": [
+        4,
+        10,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#layer0"
+        },
+        "south": {
+          "texture": "#layer0"
+        },
+        "east": {
+          "texture": "#layer0"
+        },
+        "west": {
+          "texture": "#layer0"
+        },
+        "up": {
+          "texture": "#layer0"
+        },
+        "down": {
+          "texture": "#layer0"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        5,
+        7
+      ],
+      "to": [
+        6,
+        7,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#layer0"
+        },
+        "south": {
+          "texture": "#layer0"
+        },
+        "east": {
+          "texture": "#layer0"
+        },
+        "west": {
+          "texture": "#layer0"
+        },
+        "up": {
+          "texture": "#layer0"
+        },
+        "down": {
+          "texture": "#layer0"
+        }
+      },
+      "rotation": {
+        "origin": [
+          5,
+          6,
+          8
+        ],
+        "axis": "z",
+        "angle": 25
+      }
+    },
+    {
+      "from": [
+        4,
+        9,
+        7
+      ],
+      "to": [
+        6,
+        11,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#layer0"
+        },
+        "south": {
+          "texture": "#layer0"
+        },
+        "east": {
+          "texture": "#layer0"
+        },
+        "west": {
+          "texture": "#layer0"
+        },
+        "up": {
+          "texture": "#layer0"
+        },
+        "down": {
+          "texture": "#layer0"
+        }
+      },
+      "rotation": {
+        "origin": [
+          5,
+          10,
+          8
+        ],
+        "axis": "z",
+        "angle": -25
+      }
+    },
+    {
+      "from": [
+        7,
+        5,
+        7
+      ],
+      "to": [
+        9,
+        7,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#layer0"
+        },
+        "south": {
+          "texture": "#layer0"
+        },
+        "east": {
+          "texture": "#layer0"
+        },
+        "west": {
+          "texture": "#layer0"
+        },
+        "up": {
+          "texture": "#layer0"
+        },
+        "down": {
+          "texture": "#layer0"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          6,
+          8
+        ],
+        "axis": "z",
+        "angle": 25
+      }
+    },
+    {
+      "from": [
+        7,
+        9,
+        7
+      ],
+      "to": [
+        9,
+        11,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#layer0"
+        },
+        "south": {
+          "texture": "#layer0"
+        },
+        "east": {
+          "texture": "#layer0"
+        },
+        "west": {
+          "texture": "#layer0"
+        },
+        "up": {
+          "texture": "#layer0"
+        },
+        "down": {
+          "texture": "#layer0"
+        }
+      },
+      "rotation": {
+        "origin": [
+          8,
+          10,
+          8
+        ],
+        "axis": "z",
+        "angle": -25
+      }
+    },
+    {
+      "from": [
+        12,
+        6,
+        6
+      ],
+      "to": [
+        15,
+        10,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#layer0"
+        },
+        "south": {
+          "texture": "#layer0"
+        },
+        "east": {
+          "texture": "#layer0"
+        },
+        "west": {
+          "texture": "#layer0"
+        },
+        "up": {
+          "texture": "#layer0"
+        },
+        "down": {
+          "texture": "#layer0"
+        }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.375,
+        0.375,
+        0.375
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.375,
+        0.375,
+        0.375
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    }
   }
 }
