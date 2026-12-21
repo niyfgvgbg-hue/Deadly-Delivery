@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "deadlydelivery:item/plain_lucky_o_milk"
+  }
+}
